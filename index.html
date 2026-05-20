@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Message App</title>
+    <!-- Crypto-JS Library for high security -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        h2 { margin-bottom: 20px; font-weight: 600; }
+        textarea, input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        textarea { height: 100px; resize: none; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #ff4757;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+        button:hover { background: #ff6b81; }
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            word-break: break-all;
+            display: none;
+        }
+        .copy-btn { background: #2ed573; margin-top: 5px; }
+        .copy-btn:hover { background: #2bcbba; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🤫 Secret Messenger</h2>
+    
+    <!-- Yeh section tab dikhega jab koi link open karega -->
+    <div id="decryptSection" style="display: none;">
+        <p>Aapko ek secret message mila hai! Unlock karne ke liye Password dalein:</p>
+        <input type="password" id="inputKey" placeholder="Secret Password dalein...">
+        <button onclick="decryptMessage()">Message Dekhein</button>
+        <div id="secretResult" class="result-box" style="background: rgba(46, 213, 115, 0.2); font-weight: bold;"></div>
+    </div>
+
+    <!-- Yeh section hamesha naya message banane ke liye dikhega -->
+    <div id="encryptSection">
+        <textarea id="message" placeholder="Apna secret message yahan likhein..."></textarea>
+        <input type="text" id="secretKey" placeholder="Password set karein (e.g. 1234)">
+        <button onclick="encryptMessage()">Secret Link Banayein</button>
+        
+        <div id="outputBox" class="result-box">
+            <p style="margin-top:0;">Neeche diye link ko copy karke bhejien:</p>
+            <span id="shareLink" style="font-size: 12px; color: #ffda79;"></span>
+            <button class="copy-btn" onclick="copyLink()">Link Copy Karein</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Page load hote hi check karega ki kya koi secret link open hui hai
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('msg')) {
+            document.getElementById('decryptSection').style.display = 'block';
+            document.getElementById('encryptSection').style.display = 'none';
+        }
+    }
+
+    // Message ko lock (encrypt) karne ke liye
+    function encryptMessage() {
+        const msg = document.getElementById('message').value;
+        const key = document.getElementById('secretKey').value;
+
+        if(!msg || !key) {
+            alert("Kripya Message aur Password dono bharein!");
+            return;
+        }
+
+        // AES Encryption
+        const encrypted = CryptoJS.AES.encrypt(msg, key).toString();
+        // Safe URL base64 encoding
+        const safeEncrypted = encodeURIComponent(encrypted);
+        
+        const currentUrl = window.location.href.split('?')[0];
+        const finalLink = `${currentUrl}?msg=${safeEncrypted}`;
+
+        document.getElementById('shareLink').innerText = finalLink;
+        document.getElementById('outputBox').style.display = 'block';
+    }
+
+    // Message ko unlock (decrypt) karne ke liye
+    function decryptMessage() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const encryptedMsg = decodeURIComponent(urlParams.get('msg'));
+        const key = document.getElementById('inputKey').value;
+
+        try {
+            const bytes = CryptoJS.AES.decrypt(encryptedMsg, key);
+            const decryptedText = bytes.toString(CryptoJS.enc.Utf8);
+
+            if (decryptedText) {
+                document.getElementById('secretResult').innerText = "Message: " + decryptedText;
+                document.getElementById('secretResult').style.display = 'block';
+            } else {
+                alert("Galat Password! Fir se koshish karein.");
+            }
+        } catch(e) {
+            alert("Galat Password ya corrupted link!");
+        }
+    }
+
+    // Link copy karne ke liye
+    function copyLink() {
+        const linkText = document.getElementById('shareLink').innerText;
+        navigator.clipboard.writeText(linkText);
+        alert("Link copy ho gayi hai! Ab ise share karein.");
+    }
+</script>
+
+</body>
+</html>
